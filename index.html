@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emotional Robot Face with TTS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --eye: #12e7d9;
+      --eye-core: #7cfff1;
+      --eye-deep: #067d77;
+      --mouth: #12e7d9;
+      --glow: rgba(18, 231, 217, 0.65);
+      --angry: #ff3e3e;
+    }
+
+    html, body { 
+      height: 100%; 
+      margin: 0;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Eye animations */
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 10px var(--eye), 0 0 24px var(--eye), inset 0 0 24px rgba(124,255,241,0.5); }
+      50% { box-shadow: 0 0 16px var(--eye), 0 0 36px var(--eye), inset 0 0 28px rgba(124,255,241,0.7); }
+    }
+    @keyframes angry {
+      0%, 100% { background-color: var(--angry); box-shadow: 0 0 10px var(--angry), 0 0 24px var(--angry); }
+      50% { background-color: #ff6b6b; box-shadow: 0 0 20px var(--angry), 0 0 40px var(--angry); }
+    }
+    @keyframes love-eyes {
+      0%, 100% { 
+        border-radius: 0;
+        clip-path: path('M45,30 Q45,0 70,0 Q95,0 95,30 Q95,60 70,90 Q45,60 45,30 Z');
+      }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes surprised-eyes {
+      0%, 100% { transform: scale(1); border-radius: 50%; }
+      50% { transform: scale(1.2); }
+    }
+    @keyframes sleepy-eyes {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(0.3); }
+    }
+    @keyframes wink-left {
+      0%, 60%, 100% { transform: scaleY(1); }
+      70%, 90% { transform: scaleY(0.1); }
+    }
+    @keyframes wink-right {
+      0%, 50%, 70%, 100% { transform: scaleY(1); }
+      60%, 80% { transform: scaleY(0.1); }
+    }
+    @keyframes dizzy-eyes {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes excited-eyes {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes suspicious-eyes {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(5px); }
+    }
+    @keyframes bored-eyes {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.8); }
+    }
+    @keyframes sad-eyes {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(5px) rotate(-2deg); }
+    }
+    @keyframes happy-eyes {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes listening-eyes {
+      0%, 100% { transform: translate(-5px, -5px) rotate(-5deg); }
+      50% { transform: translate(-7px, -7px) rotate(-7deg) scale(1.05); }
+    }
+    @keyframes listening-glow {
+      0%, 100% { box-shadow: 0 0 10px var(--eye), 0 0 24px var(--eye), inset 0 0 24px rgba(124,255,241,0.5); }
+      50% { box-shadow: 0 0 15px var(--eye), 0 0 30px var(--eye), inset 0 0 30px rgba(124,255,241,0.8); }
+    }
+    @keyframes processing-eyes {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Mouth animations */
+    @keyframes happy-mouth {
+      0%, 100% { border-radius: 50% / 0 0 100% 100%; height: 15%; bottom: 25%; }
+      50% { border-radius: 50% / 0 0 80% 80%; height: 18%; bottom: 24%; }
+    }
+    @keyframes sad-mouth {
+      0%, 100% { border-radius: 50% / 100% 100% 0 0; height: 15%; bottom: 20%; }
+      50% { border-radius: 50% / 80% 80% 0 0; height: 18%; bottom: 19%; }
+    }
+    @keyframes angry-mouth {
+      0%, 100% { 
+        border-radius: 0; 
+        height: 8px; 
+        width: 30%; 
+        clip-path: polygon(0% 20%, 30% 20%, 35% 0%, 70% 0%, 75% 20%, 100% 20%, 100% 80%, 75% 80%, 70% 100%, 35% 100%, 30% 80%, 0% 80%);
+      }
+      50% { 
+        height: 10px; 
+        width: 32%; 
+      }
+    }
+    @keyframes talking-mouth {
+      0%, 100% { height: 5%; border-radius: 50% / 50%; }
+      50% { height: 15%; border-radius: 50% / 80% 80% 20% 20%; }
+    }
+
+    /* Custom classes */
+    .eye {
+      width: 29%;
+      aspect-ratio: 0.7 / 1;
+      background: radial-gradient(70% 85% at 50% 40%, var(--eye-core) 0%, var(--eye) 38%, #11cfc1 55%, var(--eye-deep) 100%);
+      border-radius: 50% / 62% 62% 58% 58%;
+      box-shadow: 0 0 10px var(--eye), 0 0 24px var(--eye), inset 0 0 24px rgba(124, 255, 241, 0.5);
+      will-change: transform;
+      transform-origin: 50% 60%;
+    }
+
+    .mouth {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--mouth);
+      box-shadow: 0 0 10px var(--eye), 0 0 24px var(--eye);
+    }
+
+    /* Emotion states */
+    .blink .eye { animation: blink 7s infinite; }
+    .pulse .eye { animation: pulse 3.5s ease-in-out infinite; }
+    .neutral .eye { animation: blink 7s infinite; }
+    .neutral .mouth { 
+      width: 20%; 
+      height: 10%; 
+      bottom: 25%; 
+      border-radius: 50% / 0 0 100% 100%; 
+      animation: none; 
+    }
+    .happy .eye { animation: happy-eyes 3s ease-in-out infinite, blink 7s infinite; }
+    .happy .mouth { animation: happy-mouth 3s ease-in-out infinite; }
+    .sad .eye { animation: sad-eyes 4s ease-in-out infinite, blink 7s infinite; }
+    .sad .mouth { animation: sad-mouth 4s ease-in-out infinite; }
+    .angry .eye { animation: angry 1s ease-in-out infinite, blink 7s infinite; background-color: var(--angry); }
+    .angry .mouth { animation: angry-mouth 1s ease-in-out infinite; background-color: var(--angry); }
+    .love .eye { animation: love-eyes 3s ease-in-out infinite, blink 7s infinite; }
+    .love .mouth { animation: happy-mouth 3s ease-in-out infinite; }
+    .surprised .eye { animation: surprised-eyes 2s ease-in-out infinite, blink 7s infinite; }
+    .surprised .mouth { 
+      border-radius: 50%; 
+      width: 15%; 
+      height: 15%; 
+      bottom: 25%; 
+      animation: none; 
+    }
+    .sleepy .eye { animation: sleepy-eyes 4s ease-in-out infinite, blink 7s infinite; }
+    .sleepy .mouth { animation: none; transform: translateX(-50%) scaleY(0.5); }
+    .wink .eye:first-child { animation: wink-left 4s infinite; }
+    .wink .eye:last-child { animation: wink-right 4s infinite; }
+    .wink .mouth { animation: happy-mouth 3s ease-in-out infinite; }
+    .dizzy .eye { animation: dizzy-eyes 2s ease-in-out infinite, blink 7s infinite; }
+    .dizzy .mouth { 
+      border-radius: 50%; 
+      width: 15%; 
+      height: 15%; 
+      bottom: 25%; 
+      animation: dizzy-eyes 2s ease-in-out infinite reverse; 
+    }
+    .excited .eye { animation: excited-eyes 1s ease-in-out infinite, blink 7s infinite; }
+    .excited .mouth { animation: happy-mouth 1s ease-in-out infinite; }
+    .suspicious .eye { animation: suspicious-eyes 3s ease-in-out infinite, blink 7s infinite; }
+    .suspicious .mouth { 
+      width: 20%; 
+      height: 3px; 
+      bottom: 28%; 
+      animation: suspicious-eyes 3s ease-in-out infinite reverse; 
+    }
+    .bored .eye { animation: bored-eyes 5s ease-in-out infinite, blink 7s infinite; }
+    .bored .mouth { 
+      width: 20%; 
+      height: 2px; 
+      bottom: 28%; 
+      animation: bored-eyes 5s ease-in-out infinite; 
+    }
+    .talking .mouth { animation: talking-mouth 0.3s ease-in-out infinite; }
+    .listening .eye { 
+      animation: listening-eyes 2s ease-in-out infinite, listening-glow 2s ease-in-out infinite, blink 7s infinite; 
+    }
+    .listening .mouth { 
+      width: 15%; 
+      height: 3px; 
+      bottom: 28%; 
+      animation: none; 
+    }
+    .processing .eye { animation: processing-eyes 1.5s linear infinite, blink 7s infinite; }
+    .processing .mouth { 
+      width: 10%; 
+      height: 5%; 
+      bottom: 28%; 
+      border-radius: 50%; 
+      animation: none; 
+    }
+
+    @media (max-width: 640px) {
+      .controls {
+        gap: 0.5rem;
+        padding: 0 1rem;
+      }
+      .controls button {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+        flex: 1 1 calc(33.33% - 0.5rem);
+      }
+      .hint {
+        font-size: 0.65rem;
+        padding: 0 1rem;
+        text-align: center;
+      }
+      .tts-input {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between">
+  <div class="flex-1 flex items-center justify-center w-full">
+    <div id="face" class="relative w-[min(80vw,24rem)] h-[min(80vw,24rem)] sm:w-[min(60vw,32rem)] sm:h-[min(60vw,32rem)] filter drop-shadow-[0_0_35px_var(--glow)]">
+      <div class="eyes absolute top-[32%] left-1/2 -translate-x-1/2 w-[72%] flex justify-between items-center">
+        <div class="eye"></div>
+        <div class="eye"></div>
+      </div>
+      <div class="mouth w-[11%] h-[0.9%] bottom-[28%] rounded-lg"></div>
+    </div>
+  </div>
+
+  <div class="tts-controls flex flex-col items-center gap-2 max-w-4xl px-4 pb-2">
+    <input type="text" id="ttsInput" placeholder="Type text to speak..." class="tts-input px-4 py-2 w-full max-w-md bg-gray-800 text-white rounded focus:outline-none focus:ring-2 focus:ring-teal-500">
+    <button onclick="speakText()" class="px-4 py-2 bg-teal-600 text-white rounded hover:bg-teal-500 transition">Speak</button>
+  </div>
+
+  <div class="controls flex flex-wrap justify-center gap-4 max-w-4xl px-4 pb-4">
+    <button onclick="setEmotion('neutral')" class="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600 transition">Neutral</button>
+    <button onclick="setEmotion('happy')" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-500 transition">Happy</button>
+    <button onclick="setEmotion('sad')" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 transition">Sad</button>
+    <button onclick="setEmotion('angry')" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-500 transition">Angry</button>
+    <button onclick="setEmotion('love')" class="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-500 transition">Love</button>
+    <button onclick="setEmotion('surprised')" class="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-500 transition">Surprised</button>
+    <button onclick="setEmotion('sleepy')" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500 transition">Sleepy</button>
+    <button onclick="setEmotion('wink')" class="px-4 py-2 bg-teal-600 text-white rounded hover:bg-teal-500 transition">Wink</button>
+    <button onclick="setEmotion('dizzy')" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-500 transition">Dizzy</button>
+    <button onclick="setEmotion('excited')" class="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-500 transition">Excited</button>
+    <button onclick="setEmotion('suspicious')" class="px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-500 transition">Suspicious</button>
+    <button onclick="setEmotion('bored')" class="px-4 py-2 bg-slate-600 text-white rounded hover:bg-slate-500 transition">Bored</button>
+    <button onclick="setEmotion('listening')" class="px-4 py-2 bg-cyan-600 text-white rounded hover:bg-cyan-500 transition">Listening</button>
+    <button onclick="setEmotion('processing')" class="px-4 py-2 bg-lime-600 text-white rounded hover:bg-lime-500 transition">Processing</button>
+    <button onclick="toggleEffect('blink')" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-500 transition">Toggle Blink</button>
+    <button onclick="toggleEffect('pulse')" class="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-500 transition">Toggle Pulse</button>
+  </div>
+
+  <div class="hint text-gray-500 text-xs md:text-sm text-center px-4 pb-4">
+    Click buttons or use keys: N=Neutral, H=Happy, S=Sad, A=Angry, L=Love, U=Surprised, Z=Sleepy, W=Wink, D=Dizzy, E=Excited, X=Suspicious, B=Bored, I=Listening, O=Processing, Shift+B=Blink, Shift+P=Pulse
+  </div>
+
+  <script>
+    const face = document.getElementById('face');
+    let currentEmotion = 'neutral';
+    const synth = window.speechSynthesis;
+
+    function setEmotion(emotion) {
+      face.classList.remove('happy', 'sad', 'angry', 'neutral', 'love', 'surprised', 'sleepy', 'wink', 'dizzy', 'excited', 'suspicious', 'bored', 'listening', 'processing', 'talking');
+      face.classList.add(emotion);
+      currentEmotion = emotion;
+    }
+
+    function toggleEffect(effect) {
+      face.classList.toggle(effect);
+    }
+
+    function speakText() {
+      const text = document.getElementById('ttsInput').value;
+      if (text.trim() === '') return;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.onstart = () => {
+        face.classList.remove(currentEmotion);
+        face.classList.add('talking');
+      };
+      utterance.onend = () => {
+        face.classList.remove('talking');
+        face.classList.add(currentEmotion);
+      };
+      synth.speak(utterance);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === 'h') setEmotion('happy');
+      else if (key === 's') setEmotion('sad');
+      else if (key === 'a') setEmotion('angry');
+      else if (key === 'n') setEmotion('neutral');
+      else if (key === 'l') setEmotion('love');
+      else if (key === 'u') setEmotion('surprised');
+      else if (key === 'z') setEmotion('sleepy');
+      else if (key === 'w') setEmotion('wink');
+      else if (key === 'd') setEmotion('dizzy');
+      else if (key === 'e') setEmotion('excited');
+      else if (key === 'x') setEmotion('suspicious');
+      else if (key === 'b' && !e.shiftKey) setEmotion('bored');
+      else if (key === 'i') setEmotion('listening');
+      else if (key === 'o') setEmotion('processing');
+      else if (key === 'b' && e.shiftKey) toggleEffect('blink');
+      else if (key === 'p' && e.shiftKey) toggleEffect('pulse');
+    });
+
+    // Prevent double-tap zoom on mobile
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = (new Date()).getTime();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, false);
+  </script>
+</body>
+</html>
