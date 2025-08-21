@@ -141,6 +141,11 @@
       transform-origin: 50% 60%;
     }
 
+    .eye.left {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
     .mouth {
       position: absolute;
       left: 50%;
@@ -224,6 +229,13 @@
       animation: none; 
     }
 
+    /* Hidden state for controls and hint */
+    .hidden-controls .controls,
+    .hidden-controls .tts-controls,
+    .hidden-controls .hint {
+      display: none;
+    }
+
     @media (max-width: 640px) {
       .controls {
         gap: 0.5rem;
@@ -243,6 +255,10 @@
         font-size: 0.75rem;
         padding: 0.5rem;
       }
+      .toggle-controls {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+      }
     }
   </style>
 </head>
@@ -250,7 +266,7 @@
   <div class="flex-1 flex items-center justify-center w-full">
     <div id="face" class="relative w-[min(80vw,24rem)] h-[min(80vw,24rem)] sm:w-[min(60vw,32rem)] sm:h-[min(60vw,32rem)] filter drop-shadow-[0_0_35px_var(--glow)]">
       <div class="eyes absolute top-[32%] left-1/2 -translate-x-1/2 w-[72%] flex justify-between items-center">
-        <div class="eye"></div>
+        <div class="eye left" onclick="toggleControls()"></div>
         <div class="eye"></div>
       </div>
       <div class="mouth w-[11%] h-[0.9%] bottom-[28%] rounded-lg"></div>
@@ -263,6 +279,7 @@
   </div>
 
   <div class="controls flex flex-wrap justify-center gap-4 max-w-4xl px-4 pb-4">
+    <button onclick="toggleControls()" class="toggle-controls px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-400 transition">Toggle Controls</button>
     <button onclick="setEmotion('neutral')" class="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600 transition">Neutral</button>
     <button onclick="setEmotion('happy')" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-500 transition">Happy</button>
     <button onclick="setEmotion('sad')" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 transition">Sad</button>
@@ -282,13 +299,14 @@
   </div>
 
   <div class="hint text-gray-500 text-xs md:text-sm text-center px-4 pb-4">
-    Click buttons or use keys: N=Neutral, H=Happy, S=Sad, A=Angry, L=Love, U=Surprised, Z=Sleepy, W=Wink, D=Dizzy, E=Excited, X=Suspicious, B=Bored, I=Listening, O=Processing, Shift+B=Blink, Shift+P=Pulse
+    Click buttons, left eye, or use keys: N=Neutral, H=Happy, S=Sad, A=Angry, L=Love, U=Surprised, Z=Sleepy, W=Wink, D=Dizzy, E=Excited, X=Suspicious, B=Bored, I=Listening, O=Processing, Shift+B=Blink, Shift+P=Pulse
   </div>
 
   <script>
     const face = document.getElementById('face');
     let currentEmotion = 'neutral';
     const synth = window.speechSynthesis;
+    let controlsVisible = true;
 
     function setEmotion(emotion) {
       face.classList.remove('happy', 'sad', 'angry', 'neutral', 'love', 'surprised', 'sleepy', 'wink', 'dizzy', 'excited', 'suspicious', 'bored', 'listening', 'processing', 'talking');
@@ -314,6 +332,11 @@
         face.classList.add(currentEmotion);
       };
       synth.speak(utterance);
+    }
+
+    function toggleControls() {
+      controlsVisible = !controlsVisible;
+      document.body.classList.toggle('hidden-controls', !controlsVisible);
     }
 
     window.addEventListener('keydown', (e) => {
